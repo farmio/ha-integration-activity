@@ -48,11 +48,15 @@ def git(repo: Path, *args: str, stdin: bytes | None = None) -> bytes:
 
 
 def fetch(repo: Path) -> None:
-    """Fetch new release tags and the current dev branch."""
+    """Fetch missing release tags and the current dev branch; existing tags stay as they are."""
     print("Fetching release tags and dev …")
+    known = set(git(repo, "tag").decode().split())
+    remote = git(repo, "ls-remote", "--tags", "--refs", CORE_URL).decode().splitlines()
+    tags = [line.rpartition("refs/tags/")[2] for line in remote]
+    missing = [t for t in tags if t not in known and (STABLE.match(t) or BETA.match(t))]
     git(
         repo, "fetch", "--no-tags", "--no-write-fetch-head", CORE_URL,
-        "refs/tags/20*:refs/tags/20*", f"+refs/heads/dev:{DEV_REF}",
+        f"+refs/heads/dev:{DEV_REF}", *(f"refs/tags/{t}:refs/tags/{t}" for t in missing),
     )  # fmt: skip
 
 
