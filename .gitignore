@@ -1,0 +1,5 @@
+.cache/
+web/data.json
+__pycache__/
+.DS_Store
+.claude/

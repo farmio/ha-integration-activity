@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Assistant – Integration activity</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Home Assistant integration activity</h1>
+    <p id="stand" class="muted">Loading data …</p>
+  </header>
+
+  <div id="app" hidden>
+    <section class="filters" aria-label="Filters">
+      <label>From <select id="from"></select></label>
+      <label>To <select id="to"></select></label>
+      <div class="seg" id="presets" role="group" aria-label="Release range">
+        <button data-n="1">Latest</button><button data-n="6">6</button><button data-n="12">12</button><button data-n="24">24</button><button data-n="all">All</button><button data-n="dev" title="From the latest release to the current dev branch">To dev</button>
+      </div>
+      <div class="seg" id="metric" role="group" aria-label="Metric">
+        <button data-v="commits">Commits</button><button data-v="loc">LOC</button>
+      </div>
+      <label title="Commits that change many integrations at once (refactorings, manifest changes) say little about any single integration.">Bulk commits
+        <select id="max">
+          <option value="1">only 1 integration per commit</option>
+          <option value="3">up to 3 integrations</option>
+          <option value="10">up to 10 integrations</option>
+          <option value="0">include all</option>
+        </select></label>
+      <label>Type <select id="type"></select></label>
+      <label class="check" title="Show every patch release (e.g. 2026.11.2) as its own step"><input type="checkbox" id="patches"> Patch releases</label>
+      <label class="check"><input type="checkbox" id="tests"> Include tests</label>
+      <input type="search" id="q" placeholder="Search integrations …" aria-label="Search integrations">
+    </section>
+
+    <section class="card">
+      <h2 id="overview-title"></h2>
+      <div id="overview" class="chart"></div>
+      <div id="slider">
+        <div class="track"><div class="fill"></div></div>
+        <input type="range" id="r-from" aria-label="Start release">
+        <input type="range" id="r-to" aria-label="End release">
+      </div>
+      <details><summary>Show as table</summary><div id="overview-table" class="scroll"></div></details>
+    </section>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="card">
+      <h2 id="table-title"></h2>
+      <div class="scroll"><table id="list"><thead></thead><tbody></tbody></table></div>
+      <button id="more"></button>
+    </section>
+  </div>
+</main>
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
+<div id="tip" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
