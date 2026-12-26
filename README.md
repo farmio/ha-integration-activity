@@ -67,3 +67,7 @@ workflows after 60 days without activity in the repository; they can be re-enabl
 - Renamed integrations show up as one removed and one new integration.
 - There was no 2022.1, so 2022.2 covers two months.
 - Virtual integrations (references without code) are not included.
+
+## License
+
+[MIT](LICENSE)

@@ -86,3 +86,5 @@ dialog h2 { font-size: 20px; margin: 0; }
 
 #tip { position: fixed; z-index: 9; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 11px; box-shadow: 0 4px 16px rgb(0 0 0 / .15); white-space: pre-line; color: var(--ink-2); font-size: 12px; }
 #tip strong { color: var(--ink); font-size: 14px; display: block; }
+
+footer { margin-top: 24px; text-align: center; font-size: 12px; }
