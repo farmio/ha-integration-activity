@@ -8,6 +8,7 @@ reused on the next run, so an update only processes new releases.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import gzip
@@ -128,6 +129,11 @@ def classify(path: str) -> tuple[str, int, bool] | None:
     return None
 
 
+def cache_file(prev: str, tag: str) -> Path:
+    """Cache location of one release step."""
+    return CACHE / "ranges" / f"v{CACHE_VERSION}-{prev[:12]}-{tag[:12]}.json.gz"
+
+
 def parse_release(repo: Path, prev: str, tag: str) -> dict:
     """Analyse one release step; prev and tag are commit SHAs. Results are cached.
 
@@ -136,7 +142,7 @@ def parse_release(repo: Path, prev: str, tag: str) -> dict:
     touched is a bit field: 1 = integration code, 2 = tests.
     domains: integrations contained in the release, date: its timestamp.
     """
-    cache = CACHE / "ranges" / f"v{CACHE_VERSION}-{prev[:12]}-{tag[:12]}.json.gz"
+    cache = cache_file(prev, tag)
     if cache.exists():
         return json.loads(gzip.decompress(cache.read_bytes()))
 
@@ -208,6 +214,19 @@ def read_manifests(repo: Path, wanted: list[tuple[str, str]]) -> dict[str, dict]
     return manifests
 
 
+def deltas(values: list[int]) -> list[int]:
+    """Differences between neighbours; ascending numbers get short and compress well."""
+    return [b - a for a, b in zip([0, *values], values)]
+
+
+def prune_cache(shas: list[str]) -> None:
+    """Delete cached steps that are no longer needed, e.g. those of earlier dev states."""
+    used = {cache_file(*step) for step in zip(shas, shas[1:])}
+    for path in (CACHE / "ranges").glob("v*.json.gz"):
+        if path not in used:
+            path.unlink()
+
+
 def main() -> None:
     """Build the data file."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -240,6 +259,7 @@ def main() -> None:
 
     with ThreadPoolExecutor(args.jobs) as pool:
         steps = list(pool.map(lambda p: parse_release(repo, *p), zip(shas, shas[1:])))
+    prune_cache(shas)
 
     # Integrations: first/last release, metadata from the most recent manifest
     first: dict[str, int] = {}
@@ -266,10 +286,11 @@ def main() -> None:
     # Backports exist twice (original on dev, cherry-pick in the rc/patch release).
     # Only the first release that shipped the change is counted.
     seen: set = set()
-    commits: list[list] = []
-    changes: list[int] = []
+    commits: list[tuple] = []
+    changes: list[tuple[int, ...]] = []
     duplicates = 0
     for release, step in enumerate(steps):
+        kept = []
         for sha, timestamp, author, subject, domains in step["commits"]:
             match = PR.search(subject)
             key = int(match[1]) if match else (author, timestamp)
@@ -283,9 +304,16 @@ def main() -> None:
             if match:
                 subject = subject[: match.start()].rstrip()
             pr = int(match[1]) if match else 0
-            commits.append([release, sha[:10], timestamp, author, subject, pr])
-            for row in rows:
-                changes += (len(commits) - 1, *row)
+            kept.append((timestamp, release, sha[:10], author, subject, pr, rows))
+        # Newest first within a release; the web page relies on this order
+        for _, *commit, rows in sorted(kept, key=lambda item: -item[0]):
+            changes += [(len(commits), *row) for row in rows]
+            commits.append(tuple(commit))
+
+    # Most frequent authors first, so that they get the shortest numbers
+    ranking = Counter(c[2] for c in commits).most_common()
+    authors = {name: i for i, (name, _) in enumerate(ranking)}
+    columns = list(zip(*changes))
 
     data = {
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -294,20 +322,32 @@ def main() -> None:
             for t, s in zip(tags, steps)
         ],
         "integrations": integrations,
-        "commitFields": ["release", "sha", "timestamp", "author", "subject", "pr"],
-        "commits": commits,
-        "changeFields": [
-            "commit", "integration", "codeAdded", "codeDeleted",
-            "testsAdded", "testsDeleted", "touched",
-        ],
-        "changes": changes,
+        "authors": list(authors),
+        # One array per field. "release" and "commit" hold differences to the previous entry.
+        # The SHA is only needed (for the link) if a commit has no PR number (pr = 0).
+        "commits": {
+            "release": deltas([c[0] for c in commits]),
+            "author": [authors[c[2]] for c in commits],
+            "subject": [c[3] for c in commits],
+            "pr": [c[4] for c in commits],
+            "sha": {i: c[1] for i, c in enumerate(commits) if not c[4]},
+        },
+        "changes": {
+            "commit": deltas(columns[0]),
+            "integration": columns[1],
+            "codeAdded": columns[2],
+            "codeDeleted": columns[3],
+            "testsAdded": columns[4],
+            "testsDeleted": columns[5],
+            "touched": columns[6],
+        },
     }  # fmt: skip
     tmp = OUTPUT.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
     tmp.replace(OUTPUT)
     print(
         f"{len(integrations)} integrations, {len(commits)} Commits "
-        f"({duplicates} backport duplicates removed), {len(changes) // 7} commit/integration pairs\n"
+        f"({duplicates} backport duplicates removed), {len(changes)} commit/integration pairs\n"
         f"{OUTPUT.relative_to(ROOT)}: {OUTPUT.stat().st_size / 1e6:.1f} MB "
         f"in {time.monotonic() - start:.0f} s"
     )

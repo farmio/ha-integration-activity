@@ -318,9 +318,9 @@ function drawDetail() {
     const a = X[p + 2] + (state.tests ? X[p + 4] : 0), d = X[p + 3] + (state.tests ? X[p + 5] : 0);
     commits[rel]++; add[rel] += a; del[rel] += d;
     list.push([c, a, d]);
-    authors.set(c[3], (authors.get(c[3]) || 0) + 1);
+    authors.set(c[2], (authors.get(c[2]) || 0) + 1);
   }
-  list.sort((a, b) => b[0][0] - a[0][0] || b[0][2] - a[0][2]);
+  list.sort((a, b) => b[0][0] - a[0][0]); // within a release already newest first
   const top = [...authors].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const c1 = h("div", { class: "chart" }), c2 = h("div", { class: "chart" });
   const link = (href, text) => h("a", { href, target: "_blank", rel: "noopener" }, text);
@@ -341,7 +341,7 @@ function drawDetail() {
     h("h3", {}, `${nf.format(list.length)} Commits`),
     h("table", { class: "commit" }, h("tbody", {}, list.slice(0, commitLimit).map(([c, a, d]) => h("tr", {},
       h("td", { class: "l n muted" }, R[stepOf[c[0]]].name),
-      h("td", { class: "l" }, link(c[5] ? `${CORE}/pull/${c[5]}` : `${CORE}/commit/${c[1]}`, c[4]), h("div", { class: "muted" }, c[3])),
+      h("td", { class: "l" }, link(c[4] ? `${CORE}/pull/${c[4]}` : `${CORE}/commit/${c[1]}`, c[3]), h("div", { class: "muted" }, c[2])),
       h("td", { class: "n" }, `+${nf.format(a)} / −${nf.format(d)}`))))),
     list.length > commitLimit ? h("button", { style: "margin-top:12px", onclick: () => { commitLimit += 200; const y = $("#detail").scrollTop; drawDetail(); $("#detail").scrollTop = y; } }, "Show more commits") : "",
   );
@@ -419,6 +419,21 @@ function applyHash() {
   if (!state.open && d.open) d.close();
 }
 
+/** Turn the compact columns of data.json into C (one array per commit) and X (7 numbers per change). */
+function unpack({ authors, commits, changes }) {
+  let release = 0;
+  C = commits.pr.map((pr, i) => {
+    release += commits.release[i];
+    return [release, commits.sha[i], authors[commits.author[i]], commits.subject[i], pr];
+  });
+  const { commit, integration, codeAdded, codeDeleted, testsAdded, testsDeleted, touched } = changes;
+  X = new Int32Array(commit.length * 7);
+  for (let i = 0, c = 0; i < commit.length; i++) {
+    c += commit[i];
+    X.set([c, integration[i], codeAdded[i], codeDeleted[i], testsAdded[i], testsDeleted[i], touched[i]], i * 7);
+  }
+}
+
 async function init() {
   let data;
   try {
@@ -429,7 +444,7 @@ async function init() {
     $("#stand").textContent = `Could not load data.json (${err.message}). Run update_data.py first and open the page through a local web server – see the README.`;
     return;
   }
-  ALL = data.releases; META = data.integrations; C = data.commits; X = Int32Array.from(data.changes);
+  ALL = data.releases; META = data.integrations; unpack(data);
   nI = META.length;
   setReleases(false);
   breadth = new Uint16Array(C.length);

@@ -1,11 +1,15 @@
 # Home Assistant integration activity
 
-A local report on how much each integration in `home-assistant/core` changed between the
+**<https://farmio.github.io/ha-integration-activity/>** – updated every night
+
+A report on how much each integration in `home-assistant/core` changed between the
 monthly releases (since 2020.12) or, optionally, patch releases, measured in commits or changed lines (LOC).
 
-## Create / update the data
+## Run it locally
 
-The data is not part of this repository, so create it before the first start. This only needs
+### Create / update the data
+
+The data is not part of this repository, so create it first. This only needs
 Python ≥ 3.9 and git:
 
 ```bash
@@ -26,7 +30,7 @@ stay untouched. Without `--fetch` the clone is only read.
 The result is `web/data.json`. Processed releases are kept in `.cache/ranges/`, so an update
 only processes new releases.
 
-## View
+### View
 
 ```bash
 python3 -m http.server 8321 --bind 127.0.0.1 --directory web
@@ -34,6 +38,12 @@ python3 -m http.server 8321 --bind 127.0.0.1 --directory web
 
 Then open <http://localhost:8321>. The current selection is stored in the URL, so you can
 bookmark it.
+
+## Publishing
+
+The workflow in `.github/workflows/pages.yml` builds the data every night and publishes `web/` to
+GitHub Pages. It can also be started by hand in the Actions tab. GitHub pauses scheduled
+workflows after 60 days without activity in the repository; they can be re-enabled there.
 
 ## What is counted
 

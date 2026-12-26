@@ -1,0 +1,44 @@
+name: Update data and publish
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # every night, UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [web/**, update_data.py, .github/workflows/pages.yml]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Analysed releases only; the core clone itself is too large and is fetched every time
+      - uses: actions/cache@v6
+        with:
+          path: .cache/ranges
+          key: ranges-${{ github.run_id }}
+          restore-keys: ranges-
+
+      - run: python3 update_data.py
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+
+      - id: deploy
+        uses: actions/deploy-pages@v5
