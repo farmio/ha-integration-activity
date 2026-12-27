@@ -36,6 +36,12 @@ jobs:
 
       - run: python3 update_data.py
 
+      # Browsers cache each file for 10 minutes. A new URL per version keeps them from
+      # combining a new index.html with an old script or stylesheet.
+      - run: |
+          sed -i -E "s/(href|src)=\"(style\.css|app\.js)\"/\1=\"\2?v=${GITHUB_SHA::10}\"/" web/index.html
+          test "$(grep -c "?v=${GITHUB_SHA::10}" web/index.html)" = 2
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web
