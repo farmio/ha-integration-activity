@@ -56,7 +56,7 @@ workflows after 60 days without activity in the repository; they can be re-enabl
   latest release). While a beta of the next release exists, the newest one is a step before it.
 - **Backports** exist twice in the history (dev + patch release). They are matched by PR
   number and counted once, in the first release that contains them.
-- **Bulk commits** that change more than 10 integrations at once are hidden by default. You
+- **Bulk commits** that change more than 3 integrations at once are hidden by default. You
   can change this in the UI.
 - **LOC** = added + deleted lines of all files in `homeassistant/components/<domain>/`,
   except `translations/`. "Include tests" adds `tests/components/<domain>/`; snapshots and

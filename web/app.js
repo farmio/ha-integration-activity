@@ -26,7 +26,7 @@ function h(tag, props = {}, ...children) {
 let ALL, META; // all releases and integrations as in data.json
 let stepOf; // index in ALL -> index in R
 let R, I, C, X, nR, nI, breadth; // releases, integrations, commits, changes
-const state = { from: 0, to: 0, metric: "commits", max: 10, type: "*", tests: false, patches: false, q: "", sort: "metric", dir: -1, open: "" };
+const state = { from: 0, to: 0, metric: "commits", max: 3, type: "*", tests: false, patches: false, q: "", sort: "metric", dir: -1, open: "" };
 let limit = PAGE;
 const tip = $("#tip"); // keep a reference: it moves between <body> and <dialog>
 let agg;
@@ -387,7 +387,7 @@ function saveHash() {
 
 function writeHash() {
   const p = new URLSearchParams({ from: R[state.from].name, to: R[state.to].name });
-  for (const [k, def] of [["metric", "commits"], ["max", 10], ["type", "*"], ["q", ""], ["sort", "metric"], ["dir", -1], ["open", ""]])
+  for (const [k, def] of [["metric", "commits"], ["max", 3], ["type", "*"], ["q", ""], ["sort", "metric"], ["dir", -1], ["open", ""]])
     if (state[k] !== def) p.set(k, state[k]);
   if (state.tests) p.set("tests", "1");
   if (state.patches) p.set("patches", "1");
@@ -400,9 +400,9 @@ function loadHash() {
   const rel = (k, def) => { const i = R.findIndex((r) => r.name === p.get(k)); return i < 0 ? def : i; };
   const pick = (k, allowed, def) => (allowed.includes(p.get(k)) ? p.get(k) : def);
   state.to = Math.max(1, rel("to", latest()));
-  state.from = Math.min(state.to - 1, rel("from", presetFrom("12")));
+  state.from = Math.min(state.to - 1, rel("from", presetFrom("1")));
   state.metric = pick("metric", ["commits", "loc"], "commits");
-  state.max = +pick("max", ["0", "1", "3", "10"], "10");
+  state.max = +pick("max", ["0", "1", "3", "10"], "3");
   state.type = pick("type", Object.keys(TYPES), "*");
   state.tests = p.get("tests") === "1";
   state.q = p.get("q") || "";
