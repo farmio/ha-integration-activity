@@ -434,7 +434,18 @@ function unpack({ authors, commits, changes }) {
   }
 }
 
+/** Close a side panel by clicking next to it. */
+function closeOnBackdrop(dialog) {
+  dialog.addEventListener("click", (e) => { if (e.target === dialog && e.offsetX < 0) dialog.close(); });
+}
+
 async function init() {
+  // Set up first, so that the info is available even while loading or if that fails
+  $("#info-open").onclick = () => { $("#info").showModal(); $("#info").scrollTop = 0; };
+  $("#info-close").onclick = () => $("#info").close();
+  closeOnBackdrop($("#info"));
+  closeOnBackdrop($("#detail"));
+
   let data;
   try {
     const res = await fetch("data.json", { cache: "no-cache" });
@@ -467,7 +478,6 @@ async function init() {
   $("#q").oninput = (e) => update({ q: e.target.value });
   $("#more").onclick = () => { limit += PAGE; drawTable(); };
   $("#detail").addEventListener("close", () => { hideTip(); document.body.append(tip); state.open = ""; saveHash(); });
-  $("#detail").addEventListener("click", (e) => { if (e.target === $("#detail") && e.offsetX < 0) $("#detail").close(); });
   addEventListener("hashchange", applyHash);
 
   $("#presets [data-n=dev]").hidden = latest() === nR - 1;

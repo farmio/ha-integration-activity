@@ -18,13 +18,16 @@ h1 { font-size: 24px; margin: 0; letter-spacing: -.01em; }
 h2 { font-size: 15px; margin: 0 0 12px; }
 h3 { font-size: 13px; margin: 20px 0 8px; }
 .muted { color: var(--ink-2); }
+.title { display: flex; align-items: center; gap: 10px; }
+#info-open { flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; font: italic 600 16px/1 Georgia, serif; }
 header p { margin: 4px 0 20px; }
 a { color: inherit; text-decoration-color: var(--axis); text-underline-offset: 2px; }
 a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 16px; }
-.filters label { color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.filters label { color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; max-width: 100%; }
+.filters select { min-width: 0; }
 select, button, input[type=search] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; height: 32px; padding: 0 10px; }
 select { padding: 0 6px; }
 button { cursor: pointer; }
@@ -81,10 +84,24 @@ dialog { color: var(--ink); background: var(--surface); border: 0; border-left: 
 dialog::backdrop { background: rgb(0 0 0 / .35); }
 dialog h2 { font-size: 20px; margin: 0; }
 .dhead { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
-.commit td { white-space: normal; vertical-align: top; }
+.commit td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
 .commit td.n { white-space: nowrap; }
 
 #tip { position: fixed; z-index: 9; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 11px; box-shadow: 0 4px 16px rgb(0 0 0 / .15); white-space: pre-line; color: var(--ink-2); font-size: 12px; }
 #tip strong { color: var(--ink); font-size: 14px; display: block; }
 
-footer { margin-top: 24px; text-align: center; font-size: 12px; }
+#info p, #info ul, #info dl { margin: 0 0 10px; max-width: 65ch; }
+#info .dhead { margin-bottom: 16px; }
+#info ul { padding-left: 18px; }
+#info li { margin-bottom: 4px; }
+#info dt { font-weight: 600; }
+#info dd { margin: 0 0 8px; }
+
+/* iOS zooms into focused fields below 16px, after which the whole page scrolls sideways */
+@media (pointer: coarse) {
+  select, input[type=search] { font-size: 16px; }
+}
+@media (max-width: 600px) {
+  dialog { padding: 18px; }
+  .commit th, .commit td { padding-inline: 6px; }
+}
