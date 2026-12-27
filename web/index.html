@@ -4,13 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Home Assistant – Integration activity</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="favicon.png" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <header>
-    <h1>Home Assistant integration activity</h1>
+    <div class="title">
+      <h1>Home Assistant integration activity</h1>
+      <button id="info-open" aria-label="About this report" title="About this report" aria-haspopup="dialog">i</button>
+    </div>
     <p id="stand" class="muted">Loading data …</p>
   </header>
 
@@ -56,12 +61,39 @@
       <button id="more"></button>
     </section>
   </div>
-
-  <footer class="muted">
-    <a href="https://github.com/farmio/ha-integration-activity" target="_blank" rel="noopener">Source code on GitHub</a>
-  </footer>
 </main>
 <dialog id="detail" aria-labelledby="detail-title"></dialog>
+<dialog id="info" aria-labelledby="info-title">
+  <div class="dhead">
+    <h2 id="info-title">About this report</h2>
+    <button id="info-close">Close</button>
+  </div>
+  <p>This page shows how much the code of each <a href="https://www.home-assistant.io/integrations/" target="_blank" rel="noopener">Home Assistant integration</a> changed from release to release: which ones are being worked on, which have been quiet, and which were added or removed.</p>
+  <p>It measures code changes only. It says nothing about how many people use an integration or how well it works: a quiet integration may simply be finished.</p>
+
+  <h3>Where the data comes from</h3>
+  <p>Everything is read from the public git repository <a href="https://github.com/home-assistant/core" target="_blank" rel="noopener">home-assistant/core</a>. The data is normally rebuilt every night.</p>
+  <dl>
+    <dt>Commit history</dt>
+    <dd>Commits, changed lines (LOC), authors, and the titles and links of the changes. Only files in an integration's own folder count, plus its tests if “Include tests” is on.</dd>
+    <dt>Release tags and the dev branch</dt>
+    <dd>Assign each commit to the release that first contained it. Commits that are not released yet appear under the current beta or “dev”.</dd>
+    <dt>Integration manifests <span class="muted">(manifest.json)</span></dt>
+    <dd>Name, type and quality scale of an integration, and the releases in which it was added or removed.</dd>
+  </dl>
+
+  <h3>How it is counted</h3>
+  <ul>
+    <li>A range “From → To” covers everything after the first release, up to and including the second.</li>
+    <li>Changes that were also backported to a patch release are counted once.</li>
+    <li>Commits that touch more than 3 integrations at once are hidden by default, see “Bulk commits”.</li>
+    <li>LOC is added plus deleted lines. Translations, test snapshots and test fixtures are left out.</li>
+    <li>Files that were only renamed or moved do not count.</li>
+  </ul>
+
+  <h3>Source code</h3>
+  <p>The code of this page and more details on the counting are on GitHub: <a href="https://github.com/farmio/ha-integration-activity" target="_blank" rel="noopener">farmio/ha-integration-activity</a></p>
+</dialog>
 <div id="tip" role="status" hidden></div>
 <script src="app.js"></script>
 </body>
