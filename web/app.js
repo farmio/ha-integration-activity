@@ -204,15 +204,16 @@ function spark(i) {
 
 /* ---------- Views ---------- */
 
+// "multi" columns say nothing about a single release and are only shown for longer ranges
 const COLS = [
   { id: "name", label: "Integration", left: true, get: (i) => I[i].name.toLowerCase() },
-  { id: "spark", label: "Trend", left: true },
+  { id: "spark", label: "Trend", left: true, multi: true },
   { id: "commits", label: "Commits", get: (i) => agg.commits[i] },
   { id: "add", label: "+ LOC", get: (i) => agg.add[i] },
   { id: "del", label: "− LOC", get: (i) => agg.del[i] },
   { id: "loc", label: "Total LOC", get: (i) => agg.add[i] + agg.del[i] },
-  { id: "active", label: "Active releases", get: (i) => agg.activeRel[i], title: "How many releases in the range contain changes?" },
-  { id: "last", label: "Last changed", get: (i) => agg.lastRel[i], title: "Latest release in the range with changes" },
+  { id: "active", label: "Active releases", multi: true, get: (i) => agg.activeRel[i], title: "How many releases in the range contain changes?" },
+  { id: "last", label: "Last changed", multi: true, get: (i) => agg.lastRel[i], title: "Latest release in the range with changes" },
 ];
 
 function render() {
@@ -268,13 +269,16 @@ function tipText(commits, add, del) {
 }
 
 function drawTable() {
-  const sortId = state.sort === "metric" ? state.metric : state.sort;
-  const { get } = COLS.find((c) => c.id === sortId);
+  const multi = state.to - state.from > 1;
+  const cols = COLS.filter((c) => multi || !c.multi);
+  // Falls back to the metric for "metric" itself and while the sorted column is hidden
+  const sortId = cols.some((c) => c.id === state.sort) ? state.sort : state.metric;
+  const { get } = cols.find((c) => c.id === sortId);
   const rows = agg.rows.slice().sort((a, b) => {
     const x = get(a), y = get(b);
     return (x < y ? -1 : x > y ? 1 : 0) * state.dir || agg.commits[b] - agg.commits[a] || (I[a].domain < I[b].domain ? -1 : 1);
   });
-  $("#list thead").replaceChildren(h("tr", {}, h("th", {}, "#"), COLS.map((c) => h("th",
+  $("#list thead").replaceChildren(h("tr", {}, h("th", {}, "#"), cols.map((c) => h("th",
     { class: c.left ? "l" : null, title: c.title, "aria-sort": c.id === sortId ? (state.dir < 0 ? "descending" : "ascending") : null },
     c.get ? h("button", { onclick: () => {
       state.dir = c.id === sortId ? -state.dir : c.id === "name" ? 1 : -1;
@@ -287,15 +291,15 @@ function drawTable() {
       h("td", { class: "l name" }, h("button", {}, x.name), h("span", { class: "dom" }, x.domain),
         isNew(x) ? h("span", { class: "chip" }, `new in ${R[x.first].name}`) : null,
         isGone(x) ? h("span", { class: "chip" }, `removed in ${R[x.last + 1].name}`) : null),
-      h("td", { class: "l" }, spark(i)),
+      multi ? h("td", { class: "l" }, spark(i)) : null,
       h("td", {}, nf.format(agg.commits[i])),
       h("td", {}, nf.format(agg.add[i])),
       h("td", {}, nf.format(agg.del[i])),
       h("td", {}, nf.format(agg.add[i] + agg.del[i])),
-      h("td", {}, `${agg.activeRel[i]} / ${state.to - state.from}`),
-      h("td", {}, agg.lastRel[i] < 0 ? "–" : R[agg.lastRel[i]].name));
+      multi ? h("td", {}, `${agg.activeRel[i]} / ${state.to - state.from}`) : null,
+      multi ? h("td", {}, agg.lastRel[i] < 0 ? "–" : R[agg.lastRel[i]].name) : null);
   }));
-  if (!rows.length) $("#list tbody").append(h("tr", {}, h("td", { class: "l", colspan: 9 }, "No integration matches these filters.")));
+  if (!rows.length) $("#list tbody").append(h("tr", {}, h("td", { class: "l", colspan: cols.length + 1 }, "No integration matches these filters.")));
   $("#more").hidden = rows.length <= limit;
   $("#more").textContent = `Show ${Math.min(PAGE, rows.length - limit)} more of ${nf.format(rows.length - limit)} remaining`;
 }
