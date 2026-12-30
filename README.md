@@ -48,10 +48,9 @@ workflows after 60 days without activity in the repository; they can be re-enabl
 ## What is counted
 
 - **Range "From → To"**: everything added after the start release, up to and including the
-  end release. Changes from patch releases (e.g. 2026.11.2) count towards the next monthly
-  release.
-- **Patch releases**: this option makes every patch release its own step. Otherwise
-  patches of the latest monthly release count towards the unreleased step after it.
+  end release. Changes from patch releases (e.g. 2026.11.2) count towards their monthly
+  release, so "2026.11" stands for 2026.11.0 and all of 2026.11.x.
+- **Patch releases**: this option makes every patch release its own step.
 - **Unreleased changes**: the last step is the current `dev` ("To dev" compares it with the
   latest release). While a beta of the next release exists, the newest one is a step before it.
 - **Backports** exist twice in the history (dev + patch release). They are matched by PR
