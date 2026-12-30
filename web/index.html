@@ -37,7 +37,7 @@
           <option value="0">include all</option>
         </select></label>
       <label>Type <select id="type"></select></label>
-      <label class="check" title="Show every patch release (e.g. 2026.11.2) as its own step"><input type="checkbox" id="patches"> Patch releases</label>
+      <label class="check" title="Show every patch release (e.g. 2026.11.2) as its own step. Otherwise it counts towards its monthly release."><input type="checkbox" id="patches"> Patch releases</label>
       <label class="check"><input type="checkbox" id="tests"> Include tests</label>
       <input type="search" id="q" placeholder="Search integrations …" aria-label="Search integrations">
     </section>
@@ -85,7 +85,8 @@
   <h3>How it is counted</h3>
   <ul>
     <li>A range “From → To” covers everything after the first release, up to and including the second.</li>
-    <li>Changes that were also backported to a patch release are counted once.</li>
+    <li>Patch releases (e.g. 2026.11.2) count towards their monthly release, unless “Patch releases” shows them as steps of their own.</li>
+    <li>Changes that were also backported to a patch release are counted once, in the first release that shipped them.</li>
     <li>Commits that touch more than 3 integrations at once are hidden by default, see “Bulk commits”.</li>
     <li>LOC is added plus deleted lines. Translations, test snapshots and test fixtures are left out.</li>
     <li>Files that were only renamed or moved do not count.</li>

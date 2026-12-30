@@ -43,26 +43,24 @@ function setReleases(patches) {
   state.patches = patches;
   R = patches ? ALL : ALL.filter((r) => !isPatch(r));
   nR = R.length;
-  // Without patch releases, their changes belong to the next step: a monthly release,
-  // or beta/dev after the latest one. If there is none, they map to nR and are left out.
+  // Without patch releases, their changes belong to the monthly release they patch:
+  // the step 2026.12 then stands for 2026.12.0 and all of 2026.12.x.
   stepOf = new Uint16Array(ALL.length);
-  for (let a = 0, i = 0; a < ALL.length; a++) {
-    stepOf[a] = i;
-    if (R[i] === ALL[a]) i++;
-  }
-  const lastStep = (a) => (R[stepOf[a]] === ALL[a] ? stepOf[a] : stepOf[a] - 1);
-  I = META.map((x) => ({ ...x, first: stepOf[x.first], last: lastStep(x.last) }));
+  for (let a = 0, i = -1; a < ALL.length; a++) stepOf[a] = R[i + 1] === ALL[a] ? ++i : i;
+  I = META.map((x) => ({ ...x, first: stepOf[x.first], last: stepOf[x.last] }));
   for (const id of ["#from", "#to"]) $(id).replaceChildren(...R.map((r, i) => h("option", { value: i }, r.name)).reverse());
   for (const el of [$("#r-from"), $("#r-to")]) { el.min = 0; el.max = nR - 1; }
 }
 
 /** Toggle patch releases and keep the selected range (widened to whole months if needed). */
 function togglePatches(patches) {
-  const from = ALL.indexOf(R[state.from]), to = ALL.indexOf(R[state.to]);
-  const wasLatest = state.to === latest();
+  // The range so far, as indices in ALL: a monthly step ends with its last patch release
+  const from = stepOf.lastIndexOf(state.from), to = stepOf.lastIndexOf(state.to);
   setReleases(patches);
-  state.to = wasLatest ? latest() : Math.min(nR - 1, stepOf[to]);
-  state.from = Math.min(state.to - 1, R[stepOf[from]] === ALL[from] ? stepOf[from] : stepOf[from] - 1);
+  state.to = Math.max(1, stepOf[to]); // a range inside the very first month has no step before it
+  // A start in the middle of a month moves back to the end of the month before
+  const monthEnd = stepOf[from + 1] !== stepOf[from];
+  state.from = Math.max(0, Math.min(state.to - 1, stepOf[from] - !monthEnd));
   update({});
 }
 
@@ -94,7 +92,6 @@ function aggregate() {
     const c = X[p], i = X[p + 1];
     if (!inScope[i] || !visible(p)) continue;
     const rel = stepOf[C[c][0]];
-    if (rel >= nR) continue;
     const add = X[p + 2] + (state.tests ? X[p + 4] : 0);
     const del = X[p + 3] + (state.tests ? X[p + 5] : 0);
     if (counted !== c) { a.total.commits[rel]++; counted = c; } // count each commit only once
@@ -344,7 +341,7 @@ function drawDetail() {
     h("div", {}, top.length ? top.flatMap(([n, k], i) => [i ? ", " : "", `${n} (${k})`]).concat(authors.size > 5 ? ` and ${authors.size - 5} more` : "") : "–"),
     h("h3", {}, `${nf.format(list.length)} Commits`),
     h("table", { class: "commit" }, h("tbody", {}, list.slice(0, commitLimit).map(([c, a, d]) => h("tr", {},
-      h("td", { class: "l n muted" }, R[stepOf[c[0]]].name),
+      h("td", { class: "l n muted" }, ALL[c[0]].name),
       h("td", { class: "l" }, link(c[4] ? `${CORE}/pull/${c[4]}` : `${CORE}/commit/${c[1]}`, c[3]), h("div", { class: "muted" }, c[2])),
       h("td", { class: "n" }, `+${nf.format(a)} / −${nf.format(d)}`))))),
     list.length > commitLimit ? h("button", { style: "margin-top:12px", onclick: () => { commitLimit += 200; const y = $("#detail").scrollTop; drawDetail(); $("#detail").scrollTop = y; } }, "Show more commits") : "",
